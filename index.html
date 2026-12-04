@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Maths Relay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a relay track. Four lanes up top, one question card below, a big clock. */
+:root{
+  --bg:#eef1f7; --card:#ffffff; --ink:#111a2e; --mute:#56617a; --line:#d3dae8;
+  --accent:#1f3fd6; --accent-ink:#ffffff; --good:#0b7a3e; --good-bg:#def5e6; --bad:#b3261e; --bad-bg:#fde4e1;
+  --p1:#2459e8; --p2:#d9560b; --p3:#0c8a4f; --p4:#b8214f;
+  --display:'Unbounded','DM Sans',system-ui,sans-serif; --body:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0c1222; --card:#151e36; --ink:#edf1fb; --mute:#9aa6c4; --line:#2a3758;
+  --accent:#7c97ff; --accent-ink:#0c1222; --good:#5fd592; --good-bg:#12382a; --bad:#ff8a80; --bad-bg:#43201f;
+  --p1:#6f98ff; --p2:#ff8a4c; --p3:#43d391; --p4:#ff6f9c; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0c1222; --card:#151e36; --ink:#edf1fb; --mute:#9aa6c4; --line:#2a3758;
+  --accent:#7c97ff; --accent-ink:#0c1222; --good:#5fd592; --good-bg:#12382a; --bad:#ff8a80; --bad-bg:#43201f;
+  --p1:#6f98ff; --p2:#ff8a4c; --p3:#43d391; --p4:#ff6f9c; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.45 var(--body)}
+h1,h2,h3{font-family:var(--display);font-weight:700;text-wrap:balance;margin:0}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .14em;line-height:1.2;font-size:.92em}
+.fr>span:first-child{border-bottom:.09em solid currentColor;padding:0 .22em .06em}
+.fr>span:last-child{padding:.06em .22em 0}
+sup{font-size:.68em;line-height:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<section id="home" aria-labelledby="t-home">
+<style>
+#home h1{font-size:clamp(34px,7vw,56px);letter-spacing:-.02em;line-height:1.05;margin-bottom:10px}
+#home .lead{color:var(--mute);max-width:54ch;margin:0 0 26px}
+#home .modes{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.mode{text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:22px;cursor:pointer;display:grid;gap:8px;align-content:start}
+.mode:hover{border-color:var(--accent)}
+.mode.main{border-color:var(--accent)}
+.mode b{font-family:var(--display);font-size:18px}
+.mode span{color:var(--mute);font-size:16px}
+@media (max-width:560px){#home .modes{grid-template-columns:1fr}}
+</style>
+<h1 id="t-home">Maths Relay</h1>
+<p class="lead">Ten minutes of mixed questions: cancelling fractions, number skills, percentages and ratio, algebra and geometry.</p>
+<div class="modes">
+  <button class="mode main" id="m-live" type="button" hidden><b>Play together</b><span>Up to four players, each on their own device. Everyone gets the same question at the same time.</span></button>
+  <button class="mode" id="m-local" type="button"><b>One screen, take turns</b><span>Four players share a single screen and answer one after another.</span></button>
+</div>
+</section>
+
+<section id="lsetup" hidden aria-labelledby="t-ls">
+<style>
+.back{cursor:pointer;background:var(--card);margin-bottom:14px}
+#lsetup h2,#lobby h2{font-size:clamp(24px,5vw,34px);margin-bottom:8px}
+#lsetup .lead,#lobby .lead{color:var(--mute);max-width:58ch;margin:0 0 20px}
+.fld{display:grid;gap:6px;font-weight:600;margin-bottom:16px}
+.fld input{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-size:20px;font-weight:600;width:100%}
+#lsetup .two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:10px;align-content:start}
+.panel h3{font-size:16px}.panel p{margin:0;color:var(--mute);font-size:15px}
+.pri{font-family:var(--display);font-weight:700;font-size:15px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:14px 18px;cursor:pointer}
+.sec2{font-family:var(--display);font-weight:700;font-size:15px;background:var(--card);color:var(--ink);border:2px solid var(--accent);border-radius:12px;padding:12px 18px;cursor:pointer}
+#lmsg{min-height:1.5em;margin:14px 0 4px;font-weight:600}
+.small{color:var(--mute);font-size:14px;max-width:62ch}
+@media (max-width:560px){#lsetup .two{grid-template-columns:1fr}}
+</style>
+<button class="chip back" id="lback" type="button">&larr; Back</button>
+<h2 id="t-ls">Play together</h2>
+<p class="lead">Everyone opens this page on their own device and types a name. One person starts a game and shares the four-letter code. The others join with it.</p>
+<label class="fld" for="lname">Your name<input id="lname" maxlength="14" autocomplete="off"></label>
+<div class="two">
+  <div class="panel"><h3>Start a new game</h3><p>You become the host and press Start once everyone is in.</p><button id="l-new" type="button" class="pri">Start a new game</button></div>
+  <div class="panel"><h3>Join a game</h3><label class="fld" for="lcode" style="margin:0">Code<input id="lcode" maxlength="4" autocomplete="off" spellcheck="false" style="text-transform:uppercase;letter-spacing:.2em"></label><button id="l-join" type="button" class="pri">Join</button></div>
+</div>
+<p id="lmsg" role="status"></p>
+<p class="small">Everyone needs to be signed in to Claude with access to this page. The page owner shares it from the Share menu.</p>
+</section>
+
+<section id="lobby" hidden aria-labelledby="t-lb">
+<style>
+#lobby .code{font-family:var(--display);font-weight:700;font-size:clamp(48px,14vw,92px);letter-spacing:.14em;line-height:1;margin:6px 0 20px;color:var(--accent)}
+#plist{display:grid;gap:8px;margin-bottom:18px}
+.pr{display:flex;align-items:center;gap:12px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px;font-weight:700}
+.pr .sh{color:var(--c);font-size:22px}.pr .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-family:var(--display);font-size:11px;border:1.5px solid var(--line);border-radius:99px;padding:2px 9px;color:var(--mute);font-weight:500}
+#lobby .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+#lhint{color:var(--mute);margin:0 0 6px}
+</style>
+<h2 id="t-lb">Waiting room</h2>
+<p class="lead">Tell the others this code. They choose Join and type it in.</p>
+<div class="code" id="lcodeshow" aria-label="Game code"></div>
+<div id="plist"></div>
+<p id="lhint" role="status"></p>
+<div class="acts"><button id="l-start" type="button" class="pri" hidden>Start the 10 minutes</button><button id="l-leave" type="button" class="sec2">Leave</button></div>
+</section>
+
+<section id="setup" hidden aria-labelledby="t-setup">
+<style>
+#setup .top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+#setup h1{font-size:clamp(30px,6vw,46px);letter-spacing:-.02em;line-height:1.05}
+#setup .tag{font-family:var(--display);font-size:13px;color:var(--mute);letter-spacing:.04em}
+#setup .lead{color:var(--mute);max-width:56ch;margin:10px 0 22px}
+#setup .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+#setup label.pl{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 12px}
+#setup label.pl .sh{font-size:26px;width:30px;text-align:center}
+#setup input{flex:1;min-width:0;border:0;background:transparent;font-weight:600;font-size:18px;padding:6px 0}
+#setup input:focus-visible{outline-offset:6px}
+#setup .rules{margin:24px 0;padding:0;list-style:none;display:grid;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+#setup .rules li{display:flex;gap:12px}
+#setup .rules b{font-family:var(--display);font-size:13px;min-width:92px;color:var(--accent)}
+#go{font-family:var(--display);font-weight:700;font-size:18px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:12px;padding:16px 28px;cursor:pointer;width:100%}
+#go:hover{filter:brightness(1.08)}
+@media (max-width:560px){#setup .grid{grid-template-columns:1fr}#setup .rules li{flex-direction:column;gap:2px}}
+</style>
+<button class="chip back" id="sback" type="button" hidden>&larr; Back</button>
+<div class="top"><h1 id="t-setup">One screen, take turns</h1><span class="tag">4 PLAYERS &middot; 10 MINUTES</span></div>
+<p class="lead">One screen, four players, one shared clock. Take turns answering. Paper is allowed, calculators are not.</p>
+<div class="grid" id="names"></div>
+<ul class="rules">
+  <li><b>YOUR TURN</b><span>Pick the right answer. Harder questions are worth 1, 2 or 3 points.</span></li>
+  <li><b>SPEED</b><span>Answer within 12 seconds and get 1 bonus point.</span></li>
+  <li><b>STREAK</b><span>Three correct in a row earns 1 bonus point on every further correct answer.</span></li>
+  <li><b>STEAL</b><span>If you miss, the next player gets one try at the rest of the options for half points.</span></li>
+</ul>
+<button id="go" type="button">Start the 10 minutes</button>
+</section>
+
+<section id="game" hidden aria-label="Game">
+<style>
+#game .head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px}
+#clock{font-family:var(--display);font-weight:700;font-size:clamp(40px,10vw,64px);letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+#clock.low{color:var(--bad)}
+#game .btns{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#pause,#restart{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px 14px;cursor:pointer;font-weight:600}
+#timebar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:16px}
+#timebar i{display:block;height:100%;background:var(--accent);width:100%}
+#lanes{display:grid;gap:8px;margin-bottom:16px}
+.lane{display:grid;grid-template-columns:minmax(96px,150px) 1fr 44px;align-items:center;gap:10px;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:8px 12px;transition:border-color .2s}
+.lane.on{border-color:var(--c)}
+.lane .nm{display:flex;align-items:center;gap:8px;font-weight:700;min-width:0}
+.lane .nm span.n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lane .sh{color:var(--c);font-size:20px}
+.lane .tr{height:10px;background:var(--line);border-radius:10px;position:relative;overflow:hidden}
+.lane .tr i{position:absolute;inset:0 auto 0 0;width:0;background:var(--c);border-radius:10px;transition:width .5s}
+.lane .sc{font-family:var(--display);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.lane .badge{font-size:12px;font-weight:700;color:var(--c);margin-left:2px}
+#card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:20px;position:relative}
+#card .meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px;font-size:14px}
+.chip{border:1.5px solid var(--line);border-radius:99px;padding:2px 10px;font-weight:600;color:var(--mute)}
+.pts{margin-left:auto;font-family:var(--display);font-size:13px;color:var(--accent)}
+#who{font-family:var(--display);font-size:15px;margin-bottom:10px}
+#who b{color:var(--c)}
+#stem{font-size:clamp(22px,4.6vw,30px);font-weight:600;line-height:1.5;margin:6px 0 18px;min-height:2.4em}
+#opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg);border:2px solid var(--line);border-radius:12px;padding:14px;font-size:21px;font-weight:600;cursor:pointer;min-height:64px}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt .k{font-family:var(--display);font-size:13px;color:var(--mute);border:1.5px solid var(--line);border-radius:6px;width:26px;height:26px;display:grid;place-items:center;flex:none}
+.opt.right{background:var(--good-bg);border-color:var(--good)}
+.opt.wrong{background:var(--bad-bg);border-color:var(--bad)}
+.opt.off{opacity:.45;text-decoration:line-through}
+.opt:disabled{cursor:default}
+#turnbar{height:5px;background:var(--line);border-radius:5px;margin-top:16px;overflow:hidden}
+#turnbar i{display:block;height:100%;width:100%;background:var(--mute)}
+#fb{margin-top:16px;border-radius:12px;padding:14px 16px;font-size:17px}
+#fb.good{background:var(--good-bg);color:var(--ink);border-left:6px solid var(--good)}
+#fb.bad{background:var(--bad-bg);color:var(--ink);border-left:6px solid var(--bad)}
+#fb.steal{background:var(--bg);border-left:6px solid var(--c);}
+#fb strong{font-family:var(--display);font-size:15px}
+#next{margin-top:12px;background:var(--accent);color:var(--accent-ink);border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer}
+#paused,#confirm{position:absolute;inset:0;background:var(--card);border-radius:14px;display:grid;place-items:center;text-align:center;z-index:2}
+.lane .tk{font-size:13px;font-weight:700;color:var(--good);margin-left:4px}
+.lane .you{font-size:12px;font-weight:600;color:var(--mute);margin-left:2px}
+.opt.locked{border-color:var(--accent);background:var(--card)}
+.opt .pks{margin-left:auto;display:flex;gap:4px;font-size:18px}
+#paused h2,#confirm h2{font-size:28px;margin-bottom:8px}
+#confirm .ch{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#confirm button{border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;border:2px solid var(--accent);background:var(--card);color:var(--ink)}
+#confirm button.pri{background:var(--accent);color:var(--accent-ink)}
+@media (max-width:560px){#opts{grid-template-columns:1fr}.lane{grid-template-columns:96px 1fr 38px;padding:8px}}
+</style>
+<div class="head"><div id="clock" role="timer" aria-label="Time left">10:00</div><div class="btns"><button id="pause" type="button">Pause (P)</button><button id="restart" type="button">Restart</button></div></div>
+<div id="timebar"><i id="tb"></i></div>
+<div id="lanes"></div>
+<div id="card">
+  <div class="meta"><span class="chip" id="topic"></span><span class="chip" id="lvl"></span><span class="pts" id="pts"></span></div>
+  <div id="who"></div>
+  <div id="stem"></div>
+  <div id="opts" role="group" aria-label="Answer choices"></div>
+  <div id="turnbar"><i id="tub"></i></div>
+  <div id="fb" aria-live="polite" hidden></div>
+  <button id="next" type="button" hidden>Next question</button>
+  <div id="confirm" hidden role="alertdialog" aria-labelledby="cf-h"><div><h2 id="cf-h">Restart the game?</h2><p id="cf-p">Scores and the clock go back to the start, with new questions.</p><div class="ch"><button id="cf-yes" type="button" class="pri">Yes, restart</button><button id="cf-no" type="button">Keep playing</button></div></div></div>
+  <div id="paused" hidden><div><h2>Paused</h2><p>The clock is stopped and the question is hidden.</p><button id="resume" type="button" class="chip" style="cursor:pointer;color:var(--ink);padding:8px 18px">Resume</button></div></div>
+</div>
+</section>
+
+<section id="end" hidden aria-labelledby="t-end">
+<style>
+#end h1{font-size:clamp(28px,6vw,42px);margin-bottom:4px}
+#end .sub{color:var(--mute);margin:0 0 20px}
+#board{display:grid;gap:10px;margin-bottom:22px}
+.row{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:12px;padding:12px 14px}
+.row.top{border-color:var(--c)}
+.row .rk{font-family:var(--display);font-size:20px;color:var(--c)}
+.row .nm{font-weight:700}.row .st{color:var(--mute);font-size:14px}
+.row .sc{font-family:var(--display);font-size:24px;font-weight:700}
+#end h2{font-size:18px;margin:26px 0 10px}
+.tp{display:grid;gap:8px}
+.tp div{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:15px}
+.tp .bar{height:10px;background:var(--line);border-radius:10px;overflow:hidden}.tp .bar i{display:block;height:100%;background:var(--accent)}
+.rv{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.rv .q{font-weight:600;font-size:19px}.rv .a{margin:6px 0 2px;color:var(--good);font-weight:700}.rv .e{color:var(--mute);font-size:15px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.acts button{font-family:var(--display);font-weight:700;font-size:15px;border-radius:12px;padding:14px 20px;cursor:pointer;border:2px solid var(--accent);background:var(--card);color:var(--ink)}
+.acts button.pri{background:var(--accent);color:var(--accent-ink)}
+@media (max-width:560px){.tp div{grid-template-columns:110px 1fr 56px}}
+</style>
+<h1 id="t-end">Time!</h1>
+<p class="sub" id="endsub"></p>
+<div id="board"></div>
+<h2>How the team did by topic</h2>
+<div class="tp" id="topics"></div>
+<h2>Worth another look</h2>
+<div id="review"></div>
+<div class="acts"><button class="pri" id="again" type="button">Play again, same players</button><button id="change" type="button">Change players</button></div>
+</section>
+
+</main>
+<script>
+const BANK=[{"t": "c", "l": 1, "q": "{4500/900}", "a": "5", "d": ["50", "0.5", "45"], "e": "Cross out two zeros top and bottom, then 45 ÷ 9 = 5."}, {"t": "c", "l": 1, "q": "{240000/6000}", "a": "40", "d": ["4", "400", "24"], "e": "Cross out three zeros top and bottom: 240 ÷ 6 = 40."}, {"t": "c", "l": 1, "q": "{7.2/0.06}", "a": "120", "d": ["12", "1.2", "1200"], "e": "Multiply top and bottom by 100 to clear the decimals: 720 ÷ 6 = 120."}, {"t": "c", "l": 2, "q": "{18×35/21×45}", "a": "{2/3}", "d": ["{3/2}", "{5/9}", "{1/3}"], "e": "18 and 45 share 9 (leaving 2 and 5). 35 and 21 share 7 (leaving 5 and 3). So {2×5/5×3} = {2/3}."}, {"t": "c", "l": 2, "q": "{5/12} × {18/25}", "a": "{3/10}", "d": ["{23/37}", "{3/5}", "{1/6}"], "e": "Cancel first: 5 and 25 share 5, and 12 and 18 share 6. That leaves {1×3/2×5} = {3/10}."}, {"t": "c", "l": 2, "q": "{14/15} ÷ {7/10}", "a": "{4/3}", "d": ["{3/4}", "{49/75}", "{1/3}"], "e": "Flip the second fraction and multiply: {14/15} × {10/7} = {2×2/3×1} = {4/3}."}, {"t": "c", "l": 2, "q": "Work out {7+12/7+9}", "a": "{19/16}", "d": ["{4/3}", "{19/9}", "{7/16}"], "e": "The 7s are added, not multiplied, so they cannot cancel. Add first: 19 over 16, which does not simplify."}, {"t": "c", "l": 2, "q": "Simplify {3x+6/3}", "a": "x + 2", "d": ["x + 6", "3x + 2", "x + 1"], "e": "Factorise the top: 3(x + 2) ÷ 3 = x + 2. Dividing only the 3x by 3 is the trap."}, {"t": "c", "l": 1, "q": "Simplify {6ab/9b}", "a": "{2a/3}", "d": ["{2ab/3}", "{2a/3b}", "{3a/2}"], "e": "Divide top and bottom by 3 and by b."}, {"t": "c", "l": 2, "q": "Simplify {x^2y/xy^2}", "a": "{x/y}", "d": ["{y/x}", "{x^2/y^2}", "xy"], "e": "One x and one y cancel. That leaves an x on top and a y on the bottom."}, {"t": "c", "l": 2, "q": "Simplify {x^2+5x/x}", "a": "x + 5", "d": ["x^2 + 5", "6x", "5x"], "e": "Factorise the top: x(x + 5) ÷ x = x + 5. Cancelling the x with only the 5x leaves x^2 + 5, which is wrong."}, {"t": "c", "l": 3, "q": "{8/9} × {15/16} × {6/5}", "a": "1", "d": ["{2/3}", "{6/5}", "{9/10}"], "e": "The top multiplies to 8 × 15 × 6 = 720 and the bottom to 9 × 16 × 5 = 720. Cancel across and everything disappears."}, {"t": "c", "l": 3, "q": "{3^5+3^4/3^3}", "a": "12", "d": ["9", "3", "27"], "e": "Factorise the top: 3^4(3 + 1) ÷ 3^3 = 3 × 4 = 12."}, {"t": "c", "l": 3, "q": "{6x+9/2x+3}", "a": "3", "d": ["3x + 3", "x + 3", "{3/2}"], "e": "Factorise the top: 3(2x + 3). The bracket matches the bottom, so the answer is 3."}, {"t": "c", "l": 3, "q": "{2024×2025−2024×2023/2024}", "a": "2", "d": ["2024", "4048", "1"], "e": "Factorise the top: 2024(2025 − 2023) ÷ 2024 = 2. No big multiplication needed."}, {"t": "c", "l": 3, "q": "Which of these cancellings is ILLEGAL?", "a": "{7×8+9/7×4} = {8+9/4}", "d": ["{9×14/9×11} = {14/11}", "{5×12−5×4/5} = 12 − 4", "{60−12/12} = 5 − 1"], "e": "The 7 is a factor of 7 × 8 but not of the 9, so it cannot be cancelled. In the other three, the number divides every term or every factor."}, {"t": "n", "l": 1, "q": "−5 − 8 = ?", "a": "−13", "d": ["−3", "3", "13"], "e": "Start at −5 and go down 8 more: −13."}, {"t": "n", "l": 2, "q": "−3 − (−9) = ?", "a": "6", "d": ["−12", "12", "−6"], "e": "Subtracting a negative is the same as adding: −3 + 9 = 6."}, {"t": "n", "l": 1, "q": "Round 4.7365 to 2 decimal places.", "a": "4.74", "d": ["4.73", "4.75", "4.70"], "e": "The third decimal place is 6, so the 3 rounds up to 4: 4.74."}, {"t": "n", "l": 2, "q": "Round 0.04567 to 1 significant figure.", "a": "0.05", "d": ["0.04", "0.5", "0.046"], "e": "The first non-zero digit is the 4. The next digit is 5, so round up to 0.05."}, {"t": "n", "l": 2, "q": "2.6 × 0.8 = ?", "a": "2.08", "d": ["20.8", "0.208", "2.48"], "e": "26 × 8 = 208, and there are two decimal places in total: 2.08."}, {"t": "n", "l": 2, "q": "8.4 ÷ 0.07 = ?", "a": "120", "d": ["12", "1.2", "1200"], "e": "Multiply both numbers by 100: 840 ÷ 7 = 120."}, {"t": "n", "l": 2, "q": "Estimate 5.8 × 7.2 by rounding each number to 1 significant figure.", "a": "42", "d": ["35", "40", "48"], "e": "5.8 rounds to 6 and 7.2 rounds to 7. 6 × 7 = 42."}, {"t": "n", "l": 3, "q": "The estimate for 5.8 × 7.2 is 42. Is the true answer more or less than 42?", "a": "Less than 42", "d": ["More than 42", "Exactly 42", "You cannot tell without calculating"], "e": "5.8 was rounded up by 0.2, which adds about 1.4. 7.2 was rounded down by 0.2, which loses about 1.2. The estimate is too big, so the true value (41.76) is less."}, {"t": "n", "l": 2, "q": "Which is 90 written as a product of prime factors?", "a": "2 × 3^2 × 5", "d": ["2 × 3 × 15", "9 × 10", "2 × 5 × 9"], "e": "90 = 2 × 3 × 3 × 5. Every factor must be prime, and 15, 9 and 10 are not."}, {"t": "n", "l": 2, "q": "What is the HCF of 84 and 126?", "a": "42", "d": ["21", "6", "252"], "e": "84 = 2^2 × 3 × 7 and 126 = 2 × 3^2 × 7. The shared factors are 2 × 3 × 7 = 42."}, {"t": "n", "l": 2, "q": "What is the LCM of 12 and 20?", "a": "60", "d": ["4", "120", "240"], "e": "Multiples of 20 are 20, 40, 60. 60 is the first one that 12 also divides into."}, {"t": "n", "l": 3, "q": "Trains leave every 15 minutes and every 25 minutes. Both leave at 06:50. When do they next leave together?", "a": "08:05", "d": ["07:50", "08:15", "07:25"], "e": "The LCM of 15 and 25 is 75 minutes, which is 1 hour 15 minutes. 06:50 + 1 h 15 min = 08:05."}, {"t": "n", "l": 3, "q": "A floor 84 cm by 120 cm is covered with identical square tiles, as large as possible, with no cutting. What is the side of one tile?", "a": "12 cm", "d": ["6 cm", "24 cm", "10 cm"], "e": "The largest square that fits both lengths has a side equal to the HCF of 84 and 120, which is 12."}, {"t": "n", "l": 3, "q": "A submarine is at −42.5 m. It rises 6.5 m a minute for 4 minutes, then dives 3.2 m. Where is it now?", "a": "−19.7 m", "d": ["−16.5 m", "−13.3 m", "−71.7 m"], "e": "Rising 4 × 6.5 = 26 m takes it to −16.5 m. Diving 3.2 m takes it to −19.7 m."}, {"t": "n", "l": 3, "q": "At midnight it is −3.5°C. By 6 am it falls by 2.8°C. By noon it rises by 9.1°C. What is the temperature at noon?", "a": "2.8°C", "d": ["8.4°C", "−6.3°C", "15.4°C"], "e": "−3.5 − 2.8 = −6.3. Then −6.3 + 9.1 = 2.8."}, {"t": "n", "l": 1, "q": "Which number is divisible by 9?", "a": "4734", "d": ["4732", "5138", "2345"], "e": "The digits of 4734 add up to 18, which is in the 9 times table. The others have digit sums of 16, 17 and 14."}, {"t": "p", "l": 1, "q": "What is 35% of £240?", "a": "£84", "d": ["£72", "£8.40", "£105"], "e": "10% of 240 is 24, so 30% is 72. 5% is 12. 72 + 12 = 84."}, {"t": "p", "l": 1, "q": "Write {3/4} as a percentage.", "a": "75%", "d": ["34%", "0.75%", "25%"], "e": "{3/4} = 0.75 = 75%."}, {"t": "p", "l": 2, "q": "Which list is in order, smallest first? {5/8}, 62%, 0.6", "a": "0.6, 62%, {5/8}", "d": ["{5/8}, 0.6, 62%", "62%, {5/8}, 0.6", "0.6, {5/8}, 62%"], "e": "Change them all to percentages: 0.6 = 60%, 62%, and {5/8} = 62.5%."}, {"t": "p", "l": 2, "q": "Write {18/25} as a percentage.", "a": "72%", "d": ["18%", "7.2%", "75%"], "e": "Multiply top and bottom by 4: {72/100} = 72%."}, {"t": "p", "l": 2, "q": "Write 30% as a fraction in its simplest form.", "a": "{3/10}", "d": ["{30/10}", "{1/30}", "{3/100}"], "e": "30% = {30/100}. Divide top and bottom by 10: {3/10}."}, {"t": "p", "l": 2, "q": "After a 20% increase a price is £72. What was the price before?", "a": "£60", "d": ["£57.60", "£86.40", "£14.40"], "e": "£72 is 120% of the original price. 72 ÷ 1.2 = £60."}, {"t": "p", "l": 3, "q": "A sale price of £51 is after a 15% reduction. What was the original price?", "a": "£60", "d": ["£58.65", "£43.35", "£66"], "e": "£51 is 85% of the original price. 51 ÷ 0.85 = £60."}, {"t": "p", "l": 2, "q": "£350 is shared in the ratio 3 : 4. How much is the larger share?", "a": "£200", "d": ["£150", "£175", "£50"], "e": "3 + 4 = 7 parts. 350 ÷ 7 = 50 for one part. 4 × 50 = £200."}, {"t": "p", "l": 3, "q": "£350 is shared in the ratio 3 : 4. What is 10% of the larger share?", "a": "£20", "d": ["£15", "£35", "£17.50"], "e": "The larger share is 4 × 50 = £200. 10% of £200 is £20. Read to the end of the question."}, {"t": "p", "l": 1, "q": "Squash and water are mixed in the ratio 1 : 5. How much water goes with 200 ml of squash?", "a": "1000 ml", "d": ["400 ml", "1200 ml", "40 ml"], "e": "Water is 5 times the squash: 5 × 200 = 1000 ml."}, {"t": "p", "l": 2, "q": "Squash and water in the ratio 1 : 5 make 1.2 litres of drink. How much squash is in it?", "a": "200 ml", "d": ["240 ml", "1000 ml", "600 ml"], "e": "1 + 5 = 6 parts. 1200 ÷ 6 = 200 ml."}, {"t": "p", "l": 2, "q": "Ribbon costs £2.35 per metre. What is the cost of 3.2 m?", "a": "£7.52", "d": ["£75.20", "£5.55", "£0.75"], "e": "235 × 32 = 7520. There are three decimal places in total, so £7.520 = £7.52."}, {"t": "p", "l": 3, "q": "A £80 jacket has 15% off, then 10% off the new price. What is the final price?", "a": "£61.20", "d": ["£60", "£55", "£74.80"], "e": "80 × 0.85 = 68. Then 68 × 0.9 = 61.20. Two separate percentages are not the same as taking 25% off."}, {"t": "p", "l": 3, "q": "£60 goes up by 20%. The new price then goes down by 20%. What is the final price?", "a": "£57.60", "d": ["£60", "£62.40", "£48"], "e": "60 × 1.2 = 72. Then 72 × 0.8 = 57.60. The 20% decrease is of a bigger number, so you end up lower."}, {"t": "p", "l": 1, "q": "Write 0.6 as a percentage.", "a": "60%", "d": ["6%", "0.6%", "600%"], "e": "Multiply by 100: 0.6 × 100 = 60%."}, {"t": "p", "l": 2, "q": "£150 is shared in the ratio 2 : 3 : 5. How much is the smallest share?", "a": "£30", "d": ["£50", "£15", "£75"], "e": "2 + 3 + 5 = 10 parts. 150 ÷ 10 = 15. The smallest share is 2 × 15 = £30."}, {"t": "a", "l": 1, "q": "Simplify 3a + 5b − a + 2b", "a": "2a + 7b", "d": ["4a + 7b", "2a + 3b", "10ab"], "e": "Collect like terms: 3a − a = 2a and 5b + 2b = 7b."}, {"t": "a", "l": 1, "q": "Expand 4(2p − 3)", "a": "8p − 12", "d": ["8p − 3", "6p − 12", "8p + 12"], "e": "Multiply both terms by 4: 4 × 2p = 8p and 4 × −3 = −12."}, {"t": "a", "l": 2, "q": "Find 5a − b^2 when a = 3 and b = −2.", "a": "11", "d": ["19", "17", "−4"], "e": "b^2 = (−2) × (−2) = 4, not −4. So 15 − 4 = 11."}, {"t": "a", "l": 1, "q": "Solve 3x + 7 = 25", "a": "x = 6", "d": ["x = 8", "x = 7", "x = 18"], "e": "Take away 7: 3x = 18. Divide by 3: x = 6."}, {"t": "a", "l": 2, "q": "Solve 2(3x − 1) = 34", "a": "x = 6", "d": ["x = {35/6}", "x = 3", "x = 12"], "e": "Divide by 2: 3x − 1 = 17. So 3x = 18 and x = 6."}, {"t": "a", "l": 2, "q": "Find the nth term of 7, 11, 15, 19, …", "a": "4n + 3", "d": ["4n + 7", "3n + 4", "4n − 3"], "e": "The difference is 4, so start with 4n. 4 × 1 = 4 but the first term is 7, so add 3."}, {"t": "a", "l": 2, "q": "What is the 10th term of the sequence 4n + 3?", "a": "43", "d": ["47", "40", "39"], "e": "Replace n with 10: 4 × 10 + 3 = 43."}, {"t": "a", "l": 3, "q": "Which of these numbers is in the sequence 4n + 3?", "a": "87", "d": ["90", "100", "41"], "e": "87 − 3 = 84 and 84 ÷ 4 = 21, a whole number. The others do not give whole numbers."}, {"t": "a", "l": 2, "q": "A quadrilateral has angles x°, (x + 20)°, 2x° and 100°. What is the largest angle?", "a": "120°", "d": ["60°", "100°", "80°"], "e": "4x + 120 = 360, so x = 60. The angles are 60°, 80°, 120° and 100°. The question asks for the largest, not x."}, {"t": "a", "l": 2, "q": "A 10 cm by 8 cm rectangle has a 4 cm by 3 cm rectangle cut out of one corner. What area is left?", "a": "68 cm^2", "d": ["80 cm^2", "92 cm^2", "36 cm^2"], "e": "10 × 8 = 80. Take away 4 × 3 = 12. 80 − 12 = 68."}, {"t": "a", "l": 3, "q": "For that same shape, with the 4 cm by 3 cm corner cut out, what is the perimeter?", "a": "36 cm", "d": ["68 cm", "30 cm", "40 cm"], "e": "Cutting out a corner does not change the perimeter. It is the same as the full rectangle: 2 × (10 + 8) = 36."}, {"t": "a", "l": 3, "q": "The mean of five numbers is 8. Four of them are 5, 7, 9 and 12. What is the fifth?", "a": "7", "d": ["8", "9", "33"], "e": "Five numbers with mean 8 total 40. The four known ones total 33. 40 − 33 = 7."}, {"t": "a", "l": 2, "q": "A car travels 90 km in 1 hour 30 minutes. What is its speed?", "a": "60 km/h", "d": ["135 km/h", "45 km/h", "90 km/h"], "e": "1 h 30 min is 1.5 hours. 90 ÷ 1.5 = 60 km/h."}, {"t": "a", "l": 2, "q": "A hiker walks 6 km at 4 km/h. How long does it take?", "a": "1 h 30 min", "d": ["1 h 50 min", "40 min", "2 h 30 min"], "e": "6 ÷ 4 = 1.5 hours, which is 1 hour 30 minutes, not 1 hour 50."}, {"t": "a", "l": 1, "q": "Two angles in a triangle are 62° and 48°. What is the third angle?", "a": "70°", "d": ["110°", "60°", "80°"], "e": "The angles add to 180°. 62 + 48 = 110, and 180 − 110 = 70."}, {"t": "a", "l": 2, "q": "What is the sum of the interior angles of a pentagon?", "a": "540°", "d": ["360°", "720°", "450°"], "e": "A pentagon splits into 3 triangles. 3 × 180° = 540°."}];
+const TOPICS={c:'Cancelling',n:'Number',p:'Percent & ratio',a:'Algebra & geometry'};
+const SHAPES=['●','■','▲','◆'];
+const SHAPE_NAMES=['circle','square','triangle','diamond'];
+const GAME_MS=600000, ASK_MS=40000, STEAL_MS=15000, FAST_MS=12000, REVEAL_MS=6000;
+const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function mk(s){s=esc(s);s=s.replace(/\{([^{}\/]*)\/([^{}]*)\}/g,'<span class="fr"><span>$1</span><span>$2</span></span>');return s.replace(/\^(\w)/g,'<sup>$1</sup>')}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+let S=null, names=['Player 1','Player 2','Player 3','Player 4'];
+try{const n=JSON.parse(localStorage.getItem('mr-names')||'null');if(Array.isArray(n)&&n.length===4)names=n.map(x=>String(x).slice(0,14))}catch(e){}
+
+/* setup */
+const nm=$('names');
+names.forEach((n,i)=>{const l=document.createElement('label');l.className='pl';l.style.setProperty('--c','var(--p'+(i+1)+')');
+  l.innerHTML='<span class="sh" style="color:var(--p'+(i+1)+')" aria-hidden="true">'+SHAPES[i]+'</span><input id="nm'+i+'" maxlength="14" value="'+esc(n)+'" aria-label="Name for player '+(i+1)+' ('+SHAPE_NAMES[i]+')">';nm.appendChild(l)});
+function show(id){['home','lsetup','lobby','setup','game','end'].forEach(s=>$(s).hidden=s!==id);window.scrollTo(0,0)}
+
+/* queue */
+function buildQueue(){
+  const by={};Object.keys(TOPICS).forEach(t=>by[t]=shuffle(BANK.filter(q=>q.t===t)));
+  const out=[];let last=null;
+  while(Object.values(by).some(a=>a.length)){
+    let ts=shuffle(Object.keys(by).filter(t=>by[t].length));
+    if(ts.length>1&&ts[0]===last)ts.push(ts.shift());
+    ts.forEach(t=>out.push(by[t].shift()));last=ts[ts.length-1];
+  }
+  return out;
+}
+
+function start(){
+  setMode(false);
+  names=[0,1,2,3].map(i=>($('nm'+i).value.trim()||'Player '+(i+1)).slice(0,14));
+  try{localStorage.setItem('mr-names',JSON.stringify(names))}catch(e){}
+  S={players:names.map(n=>({n,score:0,right:0,asked:0,streak:0,steals:0})),left:GAME_MS,paused:false,queue:buildQueue(),turn:0,
+     phase:'idle',topicStats:{c:[0,0],n:[0,0],p:[0,0],a:[0,0]},missed:[],last:performance.now(),q:null};
+  show('game');renderLanes();nextQ();
+}
+function nextQ(){
+  if(!S.queue.length)S.queue=buildQueue();
+  const q=S.queue.shift();
+  S.q=q;S.opts=shuffle([{t:q.a,ok:true}].concat(q.d.map(t=>({t,ok:false}))));
+  S.phase='ask';S.who=S.turn;S.off=new Set();S.picked=-1;S.turnLeft=ASK_MS;S.shown=performance.now();S.reveal=0;
+  renderQ();
+}
+function ptsFor(q){return q.l}
+function award(i,pts,why){const p=S.players[i];p.score+=pts;S.lastAward={i,pts,why}}
+function pick(i){
+  if(!S||S.paused)return;
+  if(S.phase==='ask'){
+    const o=S.opts[i],p=S.players[S.who],q=S.q;p.asked++;S.topicStats[q.t][1]++;
+    if(o.ok){
+      p.right++;p.streak++;S.topicStats[q.t][0]++;
+      let pts=q.l,extra=[];
+      if(performance.now()-S.shown<=FAST_MS){pts++;extra.push('speed +1')}
+      if(p.streak>=4){pts++;extra.push('streak +1')}
+      award(S.who,pts);S.picked=i;S.msg={k:'good',h:'Correct, +'+pts,extra,by:S.who};reveal();
+    }else{p.streak=0;S.off.add(i);S.picked=i;toSteal('Not quite.')}
+  }else if(S.phase==='steal'){
+    if(S.off.has(i))return;
+    const o=S.opts[i],st=S.stealer;
+    if(o.ok){const pts=Math.ceil(S.q.l/2);S.players[st].steals++;award(st,pts);S.msg={k:'good',h:'Stolen! +'+pts+' for '+S.players[st].n,extra:[],by:st};S.stolen=i}
+    else{S.msg={k:'bad',h:'Missed again.',extra:[],by:st};S.off.add(i)}
+    reveal();
+  }
+}
+function toSteal(lead){
+  S.missed.push(S.q);S.phase='steal';S.stealer=(S.who+1)%4;S.turnLeft=STEAL_MS;S.stealLead=lead;renderQ();
+}
+function reveal(){S.phase='reveal';S.reveal=REVEAL_MS;S.turn=(S.turn+1)%4;renderLanes();renderQ();if(S.left<=0)finish()}
+function stepTimeout(){
+  if(S.phase==='ask'){const p=S.players[S.who];p.asked++;S.topicStats[S.q.t][1]++;p.streak=0;toSteal('Time ran out.')}
+  else if(S.phase==='steal'){S.msg={k:'bad',h:'No steal this time.',extra:[],by:S.stealer};reveal()}
+}
+
+/* render */
+function renderLanes(){
+  const mx=Math.max(20,...S.players.map(p=>p.score));
+  $('lanes').innerHTML=S.players.map((p,i)=>'<div class="lane'+(i===S.turn?' on':'')+'" style="--c:var(--p'+(i+1)+')"><div class="nm"><span class="sh" aria-hidden="true">'+SHAPES[i]+'</span><span class="n">'+esc(p.n)+'</span></div><div class="tr"><i style="width:'+(p.score/mx*100)+'%"></i></div><div class="sc">'+p.score+'</div></div>').join('');
+}
+function renderQ(){
+  const q=S.q,ph=S.phase;
+  $('topic').textContent=TOPICS[q.t];$('lvl').textContent=['','Warm-up','Standard','Tricky'][q.l];
+  $('pts').textContent=q.l+(q.l>1?' points':' point');
+  const who=ph==='steal'?S.stealer:(ph==='reveal'?(S.msg.by):S.who);
+  $('card').style.setProperty('--c','var(--p'+(who+1)+')');
+  let w='';
+  if(ph==='ask')w='<b>'+esc(S.players[S.who].n)+'</b>, you\'re up';
+  else if(ph==='steal')w='<b>'+esc(S.players[S.stealer].n)+'</b>, steal it for '+Math.ceil(q.l/2)+(Math.ceil(q.l/2)>1?' points':' point');
+  $('who').innerHTML=w;
+  $('stem').innerHTML=mk(q.q);
+  $('opts').innerHTML=S.opts.map((o,i)=>{
+    let cls='opt';if(ph==='reveal'){if(o.ok)cls+=' right';else if(S.off.has(i))cls+=' wrong'}else if(S.off.has(i))cls+=' off';
+    const mark=ph==='reveal'?(o.ok?'✓ ':(S.off.has(i)?'✗ ':'')):'';
+    return '<button type="button" class="'+cls+'" data-i="'+i+'"'+((ph==='reveal'||S.off.has(i))?' disabled':'')+'><span class="k" aria-hidden="true">'+'ABCD'[i]+'</span><span>'+mark+mk(o.t)+'</span></button>'}).join('');
+  const fb=$('fb'),nx=$('next');
+  if(ph==='steal'){fb.hidden=false;fb.className='steal';fb.innerHTML='<strong>'+esc(S.stealLead)+'</strong> '+esc(S.players[S.stealer].n)+' has one try at the other options.'}
+  else if(ph==='reveal'){fb.hidden=false;fb.className=S.msg.k;
+    const ex=S.msg.extra.length?' ('+S.msg.extra.join(', ')+')':'';
+    const ans=S.msg.k==='bad'?'<div>Answer: <b>'+mk(S.q.a)+'</b></div>':'';
+    fb.innerHTML='<strong>'+esc(S.msg.h)+ex+'</strong>'+ans+'<div>'+mk(S.q.e)+'</div>'}
+  else fb.hidden=true;
+  nx.hidden=ph!=='reveal';
+  $('turnbar').hidden=ph==='reveal';
+  if(ph==='reveal')nx.focus({preventScroll:true});
+}
+function fmt(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function renderClock(){
+  $('clock').textContent=fmt(S.left);$('clock').classList.toggle('low',S.left<=60000);
+  $('tb').style.width=(S.left/GAME_MS*100)+'%';
+  const lim=S.phase==='steal'?STEAL_MS:ASK_MS;$('tub').style.width=Math.max(0,S.turnLeft/lim*100)+'%';
+}
+
+/* loop */
+function tick(){
+  if(LIVE||!S||$('game').hidden)return;
+  const now=performance.now(),dt=now-S.last;S.last=now;
+  if(S.paused)return;
+  S.left-=dt;
+  if(S.phase==='ask'||S.phase==='steal'){S.turnLeft-=dt;if(S.turnLeft<=0)stepTimeout()}
+  else if(S.phase==='reveal'){S.reveal-=dt;if(S.reveal<=0&&S.left>0)nextQ()}
+  if(S.left<=0){S.left=0;renderClock();finish();return}
+  renderClock();
+}
+setInterval(tick,100);
+
+function setPause(v){
+  if(!S||S.phase==='idle')return;S.paused=v;S.last=performance.now();$('paused').hidden=!v;$('pause').textContent=v?'Resume (P)':'Pause (P)';
+}
+
+function finish(){
+  if(S.done)return;S.done=true;
+  const ps=S.players.map((p,i)=>({...p,i})).sort((a,b)=>b.score-a.score);
+  const top=ps.filter(p=>p.score===ps[0].score);
+  $('t-end').textContent=top.length===1?esc(top[0].n)+' wins!':'It\'s a tie!';
+  $('t-end').textContent=top.length===1?top[0].n+' wins!':'Tie: '+top.map(p=>p.n).join(' and ');
+  const tot=S.players.reduce((a,p)=>a+p.asked,0),rt=S.players.reduce((a,p)=>a+p.right,0);
+  $('endsub').textContent='Time is up. The team answered '+rt+' of '+tot+' first-try questions correctly.';
+  $('board').innerHTML=ps.map((p,r)=>'<div class="row'+(r===0?' top':'')+'" style="--c:var(--p'+(p.i+1)+')"><div class="rk">'+(r+1)+'</div><div><div class="nm"><span aria-hidden="true">'+SHAPES[p.i]+'</span> '+esc(p.n)+'</div><div class="st">'+p.right+' of '+p.asked+' correct'+(p.steals?', '+p.steals+' steal'+(p.steals>1?'s':''):'')+'</div></div><div class="sc">'+p.score+'</div></div>').join('');
+  $('topics').innerHTML=Object.keys(TOPICS).map(t=>{const [r,a]=S.topicStats[t];return '<div><span>'+TOPICS[t]+'</span><span class="bar"><i style="width:'+(a?r/a*100:0)+'%"></i></span><span>'+(a?r+' of '+a:'none asked')+'</span></div>'}).join('');
+  const seen=new Set(),rv=S.missed.filter(q=>!seen.has(q)&&seen.add(q));
+  $('review').innerHTML=rv.length?rv.map(q=>'<div class="rv"><div class="q">'+mk(q.q)+'</div><div class="a">Answer: '+mk(q.a)+'</div><div class="e">'+mk(q.e)+'</div></div>').join(''):'<p>No missed questions. Clean sheet.</p>';
+  S.phase='idle';show('end');
+}
+
+
+/* ===== play together: four devices ===== */
+let LIVE=null,ROOMP=null;
+const ASK_LVL=[0,30000,40000,50000],FAST_LVL=[0,10000,15000,20000],REVEAL_LIVE=8000,PUB_EVERY=3000;
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function sshuffle(arr,seed){const r=rng(seed),a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function getRoom(){if(!ROOMP)ROOMP=(async()=>{try{return window.claude&&window.claude.use?await window.claude.use('room'):null}catch(e){return null}})();return ROOMP}
+function setMode(live){$('pause').hidden=live;$('restart').textContent=live?'Leave':'Restart'}
+const blankMine=()=>({sc:0,ok:0,na:0,st:0,ts:{c:[0,0],n:[0,0],p:[0,0],a:[0,0]},ms:[],a:null});
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}
+function cleanName(s){return(s||'').trim().slice(0,14)||'Player'}
+
+async function enterRoom(code,name){
+  const msg=$('lmsg');msg.textContent='Connecting…';
+  const root=await getRoom();
+  if(!root){msg.textContent='Live play is not available here. Check that you are signed in and that the page has been shared with you.';return}
+  let r;try{r=await root.join('mr-'+code.toLowerCase())}catch(e){msg.textContent='Could not open that game ('+((e&&e.code)||'error')+'). Try again.';return}
+  try{localStorage.setItem('mr-lname',name)}catch(e){}
+  const L=LIVE={room:r,code,name,G:null,cl:{left:GAME_MS,tl:0,rv:0},fin:{},key:'',seenKey:'',optsKey:'',opts:[],picked:-1,pickT:0,shownAt:0,sig:'',
+    all:[],players:[],myIdx:-1,isHost:false,isPlayer:false,mine:blankMine(),res:null,last:performance.now(),lastPub:performance.now(),sawGame:false,over:false};
+  L.unPeers=r.onPeers(onPeers);
+  r.presence(Object.assign({r:'p',n:name,j:Date.now()},blankMine()));
+  L.timer=setInterval(liveTick,250);
+  msg.textContent='';setMode(true);show('lobby');renderLobby();
+}
+function leaveLive(){
+  const L=LIVE;if(!L)return;LIVE=null;clearInterval(L.timer);try{L.unPeers()}catch(e){}try{L.room.leave()}catch(e){}
+  setMode(false);show('home');
+}
+function onPeers(ch){
+  const L=LIVE;if(!L)return;
+  const all=ch.peers.filter(p=>p.kind==='viewer'&&p.presence&&p.presence.r==='p');
+  all.sort((a,b)=>((a.presence.j||0)-(b.presence.j||0))||(a.peer<b.peer?-1:1));
+  L.all=all;L.players=all.slice(0,4);
+  L.myIdx=all.findIndex(p=>p.isMe&&p.sameTab);L.isPlayer=L.myIdx>=0&&L.myIdx<4;L.isHost=L.myIdx===0;
+  let best=null;for(const p of all){const g=p.presence.g;if(g&&typeof g.v==='number'&&(!best||g.v>best.v))best=g}
+  if(best&&(!L.G||best.v>L.G.v)){L.G=JSON.parse(JSON.stringify(best));L.cl={left:L.G.left,tl:L.G.tl,rv:L.G.rv};onG()}
+  else if(!L.G&&L.isHost){L.G={v:1,ph:'lobby',s:0,o:[],qi:0,left:GAME_MS,tl:0,rv:0,tm:0};L.cl={left:GAME_MS,tl:0,rv:0};L.room.presence({g:L.G});onG()}
+  else liveRender();
+}
+function hostSet(patch){
+  const L=LIVE;if(!L||!L.isHost||!L.G)return;
+  L.G=Object.assign({},L.G,patch,{v:L.G.v+1,left:Math.round(L.cl.left),tl:Math.round(L.cl.tl),rv:Math.round(L.cl.rv)});
+  L.lastPub=performance.now();L.room.presence({g:L.G});onG();
+}
+function ensureOpts(){
+  const L=LIVE,G=L.G;if(!G||!G.o||!G.o.length)return null;const key=G.s+':'+G.qi;
+  const q=BANK[G.o[G.qi]];if(!q)return null;
+  if(L.optsKey!==key){L.optsKey=key;L.opts=sshuffle([{t:q.a,ok:true}].concat(q.d.map(t=>({t,ok:false}))),G.s*131+G.qi)}
+  return q;
+}
+function onG(){
+  const L=LIVE,G=L.G;if(!L||!G)return;
+  if(G.ph==='lobby'){
+    if(L.sawGame){L.sawGame=false;L.mine=blankMine();L.fin={};L.seenKey='';L.res=null;L.over=false;L.picked=-1;L.room.presence(blankMine())}
+    L.over=false;show('lobby');renderLobby();return;
+  }
+  if(G.ph==='ask'||G.ph==='reveal'){
+    L.sawGame=true;L.over=false;
+    const key=G.s+':'+G.qi;
+    if(G.ph==='ask'&&L.key!==key){L.key=key;L.seenKey=key;L.shownAt=performance.now();L.picked=-1;L.res=null;L.sig='';L.room.presence({a:null})}
+    ensureOpts();
+    if(G.ph==='reveal')liveFinalize();
+    if($('game').hidden)show('game');
+    liveRender();return;
+  }
+  if(G.ph==='over'){if(!L.over){L.over=true;liveFinish()}}
+}
+function livePick(i){
+  const L=LIVE;if(!L||!L.G||L.G.ph!=='ask'||!L.isPlayer||L.picked>=0||!L.opts[i])return;
+  L.picked=i;L.pickT=performance.now()-L.shownAt;
+  L.room.presence({a:{s:L.G.s,q:L.G.qi,i,t:Math.round(L.pickT)}});liveRender();
+}
+function liveFinalize(){
+  const L=LIVE,G=L.G,key=G.s+':'+G.qi;if(L.fin[key])return;L.fin[key]=1;L.res=null;
+  if(!L.isPlayer||L.seenKey!==key)return;
+  const q=BANK[G.o[G.qi]],m=L.mine;let ok=false,pts=0,extra=[],ans=L.picked>=0;
+  m.na++;m.ts[q.t][1]++;
+  if(ans&&L.opts[L.picked].ok){
+    ok=true;m.ok++;m.st++;m.ts[q.t][0]++;pts=q.l;
+    if(L.pickT<=FAST_LVL[q.l]){pts++;extra.push('speed +1')}
+    if(m.st>=4){pts++;extra.push('streak +1')}
+    m.sc+=pts;
+  }else{m.st=0;m.ms.push(G.o[G.qi])}
+  L.res={ok,pts,extra,ans};
+  L.room.presence({sc:m.sc,ok:m.ok,na:m.na,st:m.st,ts:m.ts,ms:m.ms});
+}
+function liveStart(){
+  const L=LIVE;if(!L||!L.isHost)return;
+  const o=buildQueue().map(q=>BANK.indexOf(q));const q0=BANK[o[0]];
+  L.cl={left:GAME_MS,tl:ASK_LVL[q0.l],rv:0};
+  hostSet({ph:'ask',s:1+Math.floor(Math.random()*100000),o,qi:0,tm:ASK_LVL[q0.l]});
+}
+function hostAdvance(){
+  const L=LIVE,G=L.G;const ni=G.qi+1;
+  if(ni>=G.o.length){hostSet({ph:'over'});return}
+  const q=BANK[G.o[ni]];L.cl.tl=ASK_LVL[q.l];L.cl.rv=0;hostSet({ph:'ask',qi:ni,tm:ASK_LVL[q.l]});
+}
+function liveNext(){const L=LIVE;if(L&&L.isHost&&L.G&&L.G.ph==='reveal')hostAdvance()}
+function liveAgain(){const L=LIVE;if(L&&L.isHost){L.cl={left:GAME_MS,tl:0,rv:0};hostSet({ph:'lobby',o:[],qi:0})}}
+function liveTick(){
+  const L=LIVE;if(!L||!L.G)return;
+  const now=performance.now(),dt=now-L.last;L.last=now;const G=L.G,cl=L.cl;
+  if(G.ph==='ask'||G.ph==='reveal'){
+    cl.left-=dt;if(G.ph==='ask')cl.tl-=dt;else cl.rv-=dt;
+    if(L.isHost){
+      if(cl.left<=0){cl.left=0;hostSet({ph:'over'});return}
+      if(G.ph==='ask'){
+        const allIn=L.players.length>0&&L.players.every(p=>{const a=p.presence.a;return a&&a.s===G.s&&a.q===G.qi});
+        if(allIn||cl.tl<=0){cl.tl=Math.max(0,cl.tl);cl.rv=REVEAL_LIVE;hostSet({ph:'reveal'});return}
+      }else if(cl.rv<=0){hostAdvance();return}
+      if(now-L.lastPub>PUB_EVERY)hostSet({});
+    }
+    $('clock').textContent=fmt(cl.left);$('clock').classList.toggle('low',cl.left<=60000);
+    $('tb').style.width=Math.max(0,cl.left/GAME_MS*100)+'%';
+    if(G.ph==='ask'){$('tub').style.width=Math.max(0,cl.tl/(G.tm||40000)*100)+'%'}
+    const cd=$('cd');if(cd)cd.textContent=Math.max(0,Math.ceil(cl.rv/1000));
+  }
+}
+function liveRender(){
+  const L=LIVE;if(!L||!L.G)return;
+  if(L.G.ph==='lobby'){renderLobby();return}
+  if(L.G.ph==='ask'||L.G.ph==='reveal')renderLiveGame();
+}
+function renderLobby(){
+  const L=LIVE;if(!L)return;$('lcodeshow').textContent=L.code;
+  $('plist').innerHTML=L.all.map((p,i)=>'<div class="pr" style="--c:var('+(i<4?'--p'+(i+1):'--mute')+')"><span class="sh" aria-hidden="true">'+(i<4?SHAPES[i]:'○')+'</span><span class="nm">'+esc(cleanName(p.presence.n))+'</span>'+(p.isMe&&p.sameTab?'<span class="tag">you</span>':'')+(i===0?'<span class="tag">host</span>':'')+(i>=4?'<span class="tag">watching</span>':'')+'</div>').join('');
+  const st=$('l-start');st.hidden=!L.isHost;
+  $('lhint').textContent=L.isHost?(L.players.length<2?'You can start alone to try it, but it is better with two to four players.':L.players.length+' players here. Press start when everyone is in.'):(L.all[0]?'Waiting for '+cleanName(L.all[0].presence.n)+' to start.':'Waiting for the host.');
+}
+function renderLiveGame(){
+  const L=LIVE,G=L.G,q=ensureOpts();if(!q)return;const ph=G.ph,key=G.s+':'+G.qi;
+  const ans=p=>{const a=p.presence.a;return a&&a.s===G.s&&a.q===G.qi?a:null};
+  $('lanes').innerHTML=L.players.map((p,i)=>'<div class="lane'+(p.isMe&&p.sameTab?' on':'')+'" style="--c:var(--p'+(i+1)+')"><div class="nm"><span class="sh" aria-hidden="true">'+SHAPES[i]+'</span><span class="n">'+esc(cleanName(p.presence.n))+'</span>'+(p.isMe&&p.sameTab?'<span class="you">(you)</span>':'')+(ph==='ask'&&ans(p)?'<span class="tk" title="Locked in">✓</span>':'')+'</div><div class="tr"><i style="width:'+(Math.min(100,(p.presence.sc||0)/Math.max(20,...L.players.map(x=>x.presence.sc||0))*100))+'%"></i></div><div class="sc">'+(p.presence.sc||0)+'</div></div>').join('');
+  $('topic').textContent=TOPICS[q.t];$('lvl').textContent=['','Warm-up','Standard','Tricky'][q.l];
+  $('pts').textContent=q.l+(q.l>1?' points':' point');
+  const locked=L.players.filter(p=>ans(p)).length;
+  let who;
+  if(!L.isPlayer)who='You are watching: the game already has four players.';
+  else if(ph==='ask')who=L.picked>=0?'Locked in. Waiting for the others ('+locked+' of '+L.players.length+').':'Everyone answers at once ('+locked+' of '+L.players.length+' locked in)';
+  else who='Answers are in';
+  $('who').textContent=who;$('card').style.setProperty('--c','var(--p'+((L.myIdx>=0&&L.myIdx<4?L.myIdx:0)+1)+')');
+  $('stem').innerHTML=mk(q.q);
+  const picks=i=>L.players.map((p,pi)=>{const a=ans(p);return a&&a.i===i?'<span style="color:var(--p'+(pi+1)+')" aria-label="'+esc(cleanName(p.presence.n))+'">'+SHAPES[pi]+'</span>':''}).join('');
+  const sig=key+'|'+ph+'|'+L.picked+'|'+(ph==='reveal'?L.players.map(p=>{const a=ans(p);return a?a.i:'-'}).join(''):'');
+  if(L.sig!==sig){L.sig=sig;
+    $('opts').innerHTML=L.opts.map((o,i)=>{
+      let cls='opt',mark='';
+      if(ph==='reveal'){if(o.ok){cls+=' right';mark='✓ '}else if(i===L.picked){cls+=' wrong';mark='✗ '}}
+      else if(i===L.picked)cls+=' locked';
+      const dis=ph==='reveal'||L.picked>=0||!L.isPlayer;
+      return '<button type="button" class="'+cls+'" data-i="'+i+'"'+(dis?' disabled':'')+'><span class="k" aria-hidden="true">'+'ABCD'[i]+'</span><span>'+mark+mk(o.t)+'</span>'+(ph==='reveal'?'<span class="pks">'+picks(i)+'</span>':'')+'</button>'}).join('');
+  }
+  const fb=$('fb'),nx=$('next');
+  if(ph==='reveal'){
+    fb.hidden=false;const r=L.res;
+    let h='';
+    if(r){const ex=r.extra.length?' ('+r.extra.join(', ')+')':'';
+      if(r.ok){fb.className='good';h='<strong>Correct, +'+r.pts+ex+'</strong>'}
+      else{fb.className='bad';h='<strong>'+(r.ans?'Not quite.':'No answer in time.')+'</strong><div>Answer: <b>'+mk(q.a)+'</b></div>'}}
+    else{fb.className='steal';h='<strong>Answer: </strong>'+mk(q.a)}
+    fb.innerHTML=h+'<div>'+mk(q.e)+'</div><div style="margin-top:6px;color:var(--mute);font-size:15px">Next question in <span id="cd">'+Math.max(0,Math.ceil(L.cl.rv/1000))+'</span></div>';
+    nx.hidden=!L.isHost;nx.textContent='Next now';
+  }else{fb.hidden=true;nx.hidden=true}
+  $('turnbar').hidden=ph==='reveal';
+  $('clock').textContent=fmt(L.cl.left);
+}
+function liveFinish(){
+  const L=LIVE;if(!L)return;
+  const ps=L.players.map((p,i)=>({n:cleanName(p.presence.n),i,sc:p.presence.sc||0,ok:p.presence.ok||0,na:p.presence.na||0,ts:p.presence.ts||{},ms:p.presence.ms||[]})).sort((a,b)=>b.sc-a.sc);
+  const top=ps.filter(p=>p.sc===ps[0].sc);
+  $('t-end').textContent=top.length===1?top[0].n+' wins!':'Tie: '+top.map(p=>p.n).join(' and ');
+  const tot=ps.reduce((a,p)=>a+p.na,0),rt=ps.reduce((a,p)=>a+p.ok,0);
+  $('endsub').textContent='Time is up. The group answered '+rt+' of '+tot+' questions correctly.';
+  $('board').innerHTML=ps.map((p,r)=>'<div class="row'+(r===0?' top':'')+'" style="--c:var(--p'+(p.i+1)+')"><div class="rk">'+(r+1)+'</div><div><div class="nm"><span aria-hidden="true">'+SHAPES[p.i]+'</span> '+esc(p.n)+'</div><div class="st">'+p.ok+' of '+p.na+' correct</div></div><div class="sc">'+p.sc+'</div></div>').join('');
+  $('topics').innerHTML=Object.keys(TOPICS).map(t=>{let r=0,a=0;ps.forEach(p=>{const x=p.ts[t];if(Array.isArray(x)){r+=x[0]|0;a+=x[1]|0}});return '<div><span>'+TOPICS[t]+'</span><span class="bar"><i style="width:'+(a?r/a*100:0)+'%"></i></span><span>'+(a?r+' of '+a:'none asked')+'</span></div>'}).join('');
+  const by=new Map();ps.forEach(p=>p.ms.forEach(ix=>{if(BANK[ix]){if(!by.has(ix))by.set(ix,[]);by.get(ix).push(p.n)}}));
+  $('review').innerHTML=by.size?[...by].map(([ix,ns])=>{const q=BANK[ix];return '<div class="rv"><div class="q">'+mk(q.q)+'</div><div class="a">Answer: '+mk(q.a)+'</div><div class="e">'+mk(q.e)+'</div><div class="e">Missed by: '+ns.map(esc).join(', ')+'</div></div>'}).join(''):'<p>No missed questions. Clean sheet.</p>';
+  $('again').hidden=!L.isHost;$('again').textContent='Play again with this group';$('change').textContent='Leave';
+  show('end');
+}
+
+/* home and setup events */
+$('m-live').addEventListener('click',()=>{try{$('lname').value=localStorage.getItem('mr-lname')||''}catch(e){}show('lsetup');getRoom().then(r=>{if(!r&&!$('lsetup').hidden)$('lmsg').textContent='Live play is not available in this view. You may need to sign in, or ask the page owner to share it with you.'})});
+$('m-local').addEventListener('click',()=>{$('again').hidden=false;$('again').textContent='Play again, same players';$('change').textContent='Change players';show('setup')});
+$('lback').addEventListener('click',()=>show('home'));
+$('sback').addEventListener('click',()=>show('home'));
+$('l-new').addEventListener('click',()=>enterRoom(genCode(),cleanName($('lname').value)));
+$('l-join').addEventListener('click',()=>{const c=$('lcode').value.toUpperCase().replace(/[^A-Z]/g,'');if(c.length!==4){$('lmsg').textContent='Enter the four-letter code from the host.';return}enterRoom(c,cleanName($('lname').value))});
+$('l-start').addEventListener('click',liveStart);
+$('l-leave').addEventListener('click',leaveLive);
+show('setup');
+
+/* events */
+$('go').addEventListener('click',start);
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){LIVE?livePick(+b.dataset.i):pick(+b.dataset.i)}});
+$('next').addEventListener('click',()=>{if(LIVE){liveNext();return}if(S.phase==='reveal'&&S.left>0)nextQ()});
+$('pause').addEventListener('click',()=>setPause(!S.paused));
+$('resume').addEventListener('click',()=>setPause(false));
+function askRestart(){if(LIVE){$('cf-h').textContent='Leave the game?';$('cf-p').textContent='You will go back to the start. The others carry on.';$('cf-yes').textContent='Yes, leave';$('confirm').hidden=false;$('cf-no').focus();return}
+  $('cf-h').textContent='Restart the game?';$('cf-p').textContent='Scores and the clock go back to the start, with new questions.';$('cf-yes').textContent='Yes, restart';
+  if(!S||S.phase==='idle'||!$('confirm').hidden)return;S.wasPaused=S.paused;S.paused=true;$('confirm').hidden=false;$('cf-no').focus()}
+function closeRestart(){if(LIVE){$('confirm').hidden=true;return}$('confirm').hidden=true;S.paused=!!S.wasPaused;S.last=performance.now()}
+$('restart').addEventListener('click',askRestart);
+$('cf-no').addEventListener('click',closeRestart);
+$('cf-yes').addEventListener('click',()=>{if(LIVE){$('confirm').hidden=true;leaveLive();return}$('confirm').hidden=true;names=S.players.map(p=>p.n);$('paused').hidden=true;$('pause').textContent='Pause (P)';start2()});
+$('again').addEventListener('click',()=>{if(LIVE){liveAgain();return}names=S.players.map(p=>p.n);start2()});
+function start2(){S=null;[0,1,2,3].forEach(i=>$('nm'+i).value=names[i]);start()}
+$('change').addEventListener('click',()=>{if(LIVE){leaveLive();return}show('setup')});
+document.addEventListener('keydown',e=>{
+  if(LIVE){if($('game').hidden||e.target.tagName==='INPUT'||!$('confirm').hidden)return;const li='abcd'.indexOf(e.key.toLowerCase())>=0?'abcd'.indexOf(e.key.toLowerCase()):'1234'.indexOf(e.key);if(li>=0){livePick(li);e.preventDefault()}return}
+  if(!S||$('game').hidden||e.target.tagName==='INPUT')return;
+  const k=e.key.toLowerCase();
+  if(!$('confirm').hidden){if(k==='escape')closeRestart();return}
+  if(k==='p'){setPause(!S.paused);return}
+  if(S.paused)return;
+  const idx='abcd'.indexOf(k)>=0?'abcd'.indexOf(k):('1234'.indexOf(k));
+  if(idx>=0&&(S.phase==='ask'||S.phase==='steal')){pick(idx);e.preventDefault()}
+});
+</script>
+</body>
+</html>
